@@ -43,7 +43,7 @@ make test PGBIN=... PGSRC=...  # about an hour; tests/run.sh says how to run a s
 
 `build/postgres.sh` in `vdb-postgres-plugins` makes the PostgreSQL the tests use and prints `PGBIN` and `PGSRC`.
 
-`go.mod` and the `Dockerfile` pin commits of the engine and the plugin. To work on them together, `make workspace` writes a `go.work` (not committed) that uses `../vdb-postgres-engine` instead.
+Until vdb-core and the engine are released, `go.mod` takes them from `../vdb-core` and `../vdb-postgres-engine`. The `Dockerfile` pins a commit of the plugin; `make image-local` uses `../vdb-postgres-plugins` instead.
 
 If the three repositories are private, building from the pinned versions needs a token that can read them: `GIT_AUTH_TOKEN` for `make image`, and the repository secret `VDB_REPOS_TOKEN` for CI and releases.
 

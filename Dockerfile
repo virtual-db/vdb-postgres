@@ -3,16 +3,19 @@
 #
 #   plugins-src  vdb-postgres-plugins at PLUGINS_REF. From a local checkout:
 #                  docker build --build-context plugins-src=../vdb-postgres-plugins .
-#   engine-src   empty: the engine version in go.mod is used. From a local checkout:
-#                  docker build --build-context engine-src=../vdb-postgres-engine .
+#   core-src, engine-src
+#                local checkouts of vdb-core and vdb-postgres-engine; go.mod
+#                replaces the modules with them until they are released:
+#                  docker build --build-context core-src=../vdb-core \
+#                    --build-context engine-src=../vdb-postgres-engine .
 #   postgres     PostgreSQL built from its source, with the extensions of PostgreSQL
 #                itself, pgvector and PostGIS
 #   plugin       vdb.so and vdb_login.so built into that tree
 #   go           the vdb-postgres program
 #   runtime      the image that is published (default)
 #
-# While the repositories are private, fetching them needs a token that can read
-# them: --secret id=GIT_AUTH_TOKEN,env=GIT_AUTH_TOKEN
+# While the plug-in repository is private, fetching it needs a token that can
+# read it: --secret id=GIT_AUTH_TOKEN,env=GIT_AUTH_TOKEN
 
 # Debian trixie, as the official postgres images: the same C library orders
 # texts the same way, so VDB can use a Source's indexes on texts.
@@ -23,6 +26,7 @@ FROM scratch AS plugins-src
 ARG PLUGINS_REF
 ADD --keep-git-dir=false https://github.com/virtual-db/vdb-postgres-plugins.git#${PLUGINS_REF} /
 
+FROM scratch AS core-src
 FROM scratch AS engine-src
 
 FROM ${BASE} AS toolchain
@@ -63,22 +67,15 @@ COPY --from=plugins-src / /src/vdb/
 RUN PGBIN=/usr/local/pgsql/bin /src/vdb/build/plugin.sh
 
 FROM golang:1.27.4 AS go
-WORKDIR /src
-COPY --from=engine-src / /engine/
+WORKDIR /build/vdb-postgres
+COPY --from=core-src . /build/vdb-core
+COPY --from=engine-src . /build/vdb-postgres-engine
 COPY go.mod go.sum ./
-ENV GOPRIVATE=github.com/virtual-db/*
-RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
-    if [ -f /engine/go.mod ]; then go mod edit -replace=github.com/virtual-db/vdb-postgres-engine=/engine; fi \
-    && if [ -f /run/secrets/GIT_AUTH_TOKEN ]; then \
-         git config --global url."https://x-access-token:$(cat /run/secrets/GIT_AUTH_TOKEN)@github.com/".insteadOf https://github.com/; fi \
-    && go mod download && rm -f /root/.gitconfig \
-    && cp go.mod /tmp/go.mod && cp go.sum /tmp/go.sum
+RUN go mod download
 COPY main.go keeper.go ./
 COPY internal/ internal/
 ARG VERSION=dev
-# go.mod is copied back: with a local engine it names that checkout.
-RUN cp /tmp/go.mod /tmp/go.sum ./ \
-    && CGO_ENABLED=0 go build -mod=mod -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /vdb-postgres .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /vdb-postgres .
 
 FROM ${BASE} AS runtime
 # The libraries the server and its extensions link to. Their package names carry
