@@ -1,0 +1,636 @@
+Parsed test spec with 2 sessions
+
+starting permutation: ab ad br ac bq bc bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step br: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+
+step bc: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad bu ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1; <waiting ...>
+step ac: COMMIT;
+step bu: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad bu aa bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1; <waiting ...>
+step aa: ROLLBACK;
+step bu: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 25
+(1 row)
+
+
+starting permutation: ab ad bo ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bo: DELETE FROM t WHERE id = 1; <waiting ...>
+step ac: COMMIT;
+step bo: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad bd ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bd: DELETE FROM t; <waiting ...>
+step ac: COMMIT;
+step bd: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad bd aa bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bd: DELETE FROM t; <waiting ...>
+step aa: ROLLBACK;
+step bd: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad bi ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bi: INSERT INTO t VALUES (6, 6);
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1|  6
+(1 row)
+
+
+starting permutation: ab ad bj ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bj: INSERT INTO t VALUES (4, 44); <waiting ...>
+step ac: COMMIT;
+step bj: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1| 44
+(1 row)
+
+
+starting permutation: ab ad bj aa bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bj: INSERT INTO t VALUES (4, 44); <waiting ...>
+step aa: ROLLBACK;
+step bj: <... completed>
+ERROR:  duplicate key value violates unique constraint "t_pkey"
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+
+
+starting permutation: ab ad bn ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bn: INSERT INTO t VALUES (4, 44) ON CONFLICT (id) DO UPDATE SET v = t.v + 1000; <waiting ...>
+step ac: COMMIT;
+step bn: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1| 44
+(1 row)
+
+
+starting permutation: ab ad bn aa bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bn: INSERT INTO t VALUES (4, 44) ON CONFLICT (id) DO UPDATE SET v = t.v + 1000; <waiting ...>
+step aa: ROLLBACK;
+step bn: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count| sum
+-----+----
+    5|1015
+(1 row)
+
+
+starting permutation: ab ad bl ac
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bl: SELECT * FROM t WHERE id = 2 FOR UPDATE; <waiting ...>
+step ac: COMMIT;
+step bl: <... completed>
+id|v
+--+-
+(0 rows)
+
+
+starting permutation: ab ad bh aa
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bh: SELECT * FROM t WHERE id = 2 FOR KEY SHARE; <waiting ...>
+step aa: ROLLBACK;
+step bh: <... completed>
+id|v
+--+-
+ 2|2
+(1 row)
+
+
+starting permutation: ab ad bw ac
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bw: SELECT id FROM t ORDER BY id FOR UPDATE SKIP LOCKED;
+id
+--
+(0 rows)
+
+step ac: COMMIT;
+
+starting permutation: ab ad ai bj ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ai: INSERT INTO t VALUES (3, 33);
+step bj: INSERT INTO t VALUES (4, 44); <waiting ...>
+step ac: COMMIT;
+step bj: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    2| 77
+(1 row)
+
+
+starting permutation: br ab ad ac bu bc
+step br: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ac: COMMIT;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+ERROR:  could not serialize access due to concurrent delete
+step bc: COMMIT;
+
+starting permutation: br ab ad ac bi bq bc bq
+step br: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ac: COMMIT;
+step bi: INSERT INTO t VALUES (6, 6);
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    6| 21
+(1 row)
+
+step bc: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1|  6
+(1 row)
+
+
+starting permutation: br ab ad ac bd ba bq
+step br: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ac: COMMIT;
+step bd: DELETE FROM t;
+ERROR:  could not serialize access due to concurrent delete
+step ba: ROLLBACK;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: bs ab ad ac bu ba
+step bs: BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT count(*) FROM t;
+count
+-----
+    5
+(1 row)
+
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ac: COMMIT;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+ERROR:  could not serialize access due to concurrent delete
+step ba: ROLLBACK;
+
+starting permutation: bb bu ab ad bc aq ac bq
+step bb: BEGIN;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+step ab: BEGIN;
+step ad: DELETE FROM t; <waiting ...>
+step bc: COMMIT;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: bb bu ab ad ba aq ac bq
+step bb: BEGIN;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+step ab: BEGIN;
+step ad: DELETE FROM t; <waiting ...>
+step ba: ROLLBACK;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: bb bk ab ad bc aq ac bq
+step bb: BEGIN;
+step bk: UPDATE t SET id = 11 WHERE id = 1;
+step ab: BEGIN;
+step ad: DELETE FROM t; <waiting ...>
+step bc: COMMIT;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: bb bo ab ad bc aq ac bq
+step bb: BEGIN;
+step bo: DELETE FROM t WHERE id = 1;
+step ab: BEGIN;
+step ad: DELETE FROM t; <waiting ...>
+step bc: COMMIT;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: bb bi ab ad bc aq ac bq
+step bb: BEGIN;
+step bi: INSERT INTO t VALUES (6, 6);
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bc: COMMIT;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1|  6
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1|  6
+(1 row)
+
+
+starting permutation: bb bj ab ad aa
+step bb: BEGIN;
+step bj: INSERT INTO t VALUES (4, 44);
+ERROR:  duplicate key value violates unique constraint "t_pkey"
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step aa: ROLLBACK;
+
+starting permutation: bb bl ab ad bc aq ac
+step bb: BEGIN;
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+step bl: SELECT * FROM t WHERE id = 2 FOR UPDATE;
+ERROR:  current transaction is aborted, commands ignored until end of transaction block
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step bc: COMMIT;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+
+starting permutation: bb bh ab ad ba aq ac
+step bb: BEGIN;
+step bh: SELECT * FROM t WHERE id = 2 FOR KEY SHARE;
+id|v
+--+-
+ 2|2
+(1 row)
+
+step ab: BEGIN;
+step ad: DELETE FROM t; <waiting ...>
+step ba: ROLLBACK;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+
+starting permutation: ar bu ad aa
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+    5
+(1 row)
+
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+step ad: DELETE FROM t;
+ERROR:  could not serialize access due to concurrent update
+step aa: ROLLBACK;
+
+starting permutation: ar bo ad aa
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+    5
+(1 row)
+
+step bo: DELETE FROM t WHERE id = 1;
+step ad: DELETE FROM t;
+ERROR:  could not serialize access due to concurrent delete
+step aa: ROLLBACK;
+
+starting permutation: ar bi ad aq ac bq
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+    5
+(1 row)
+
+step bi: INSERT INTO t VALUES (6, 6);
+step ad: DELETE FROM t;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1|  6
+(1 row)
+
+
+starting permutation: as bi ad aq ac bq
+step as: BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT count(*) FROM t;
+count
+-----
+    5
+(1 row)
+
+step bi: INSERT INTO t VALUES (6, 6);
+step ad: DELETE FROM t;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1|  6
+(1 row)
+
+
+starting permutation: bb bu ar ad bc aa bq
+step bb: BEGIN;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+    5
+(1 row)
+
+step ad: DELETE FROM t; <waiting ...>
+step bc: COMMIT;
+step ad: <... completed>
+ERROR:  could not serialize access due to concurrent update
+step aa: ROLLBACK;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 25
+(1 row)
+
+
+starting permutation: ab ax bu aq ac bq
+step ab: BEGIN;
+step ax: SAVEPOINT x; DELETE FROM t; ROLLBACK TO x;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 25
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 25
+(1 row)
+
+
+starting permutation: ab ax ad bu ac bq
+step ab: BEGIN;
+step ax: SAVEPOINT x; DELETE FROM t; ROLLBACK TO x;
+step ad: DELETE FROM t;
+step bu: UPDATE t SET v = v + 10 WHERE id = 1; <waiting ...>
+step ac: COMMIT;
+step bu: <... completed>
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab au ad aq ai aq ac bq
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 100 WHERE id = 2;
+step ad: DELETE FROM t;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ai: INSERT INTO t VALUES (3, 33);
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1| 33
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    1| 33
+(1 row)
+
+
+starting permutation: bu ab ad aq bq ac bq
+step bu: UPDATE t SET v = v + 10 WHERE id = 1;
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 25
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad ac bi bj ab ad aq ac bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ac: COMMIT;
+step bi: INSERT INTO t VALUES (6, 6);
+step bj: INSERT INTO t VALUES (4, 44);
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+
+starting permutation: ab ad ai ad aq aa bq
+step ab: BEGIN;
+step ad: DELETE FROM t;
+step ai: INSERT INTO t VALUES (3, 33);
+step ad: DELETE FROM t;
+step aq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    0|   
+(1 row)
+
+step aa: ROLLBACK;
+step bq: SELECT count(*), sum(v) FROM t;
+count|sum
+-----+---
+    5| 15
+(1 row)
+

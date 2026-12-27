@@ -1,0 +1,5 @@
+bin/
+*.test
+results/
+go.work
+go.work.sum

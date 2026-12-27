@@ -1,0 +1,17 @@
+broken-hot-chain	other plan	The test looks at a flag Postgres sets on an index built over rows updated in place on the same page. The rows are in the Source, so VDB's index has no such rows.
+drop-index-concurrently-1	plain too	Plain Postgres picks another plan than the expected one here too; the rows returned are the same.
+eval-plan-qual	other plan	Three plans differ, one of them on plain Postgres too. Four permutations name a row by ctid '(0,1)'; a Source row has another ctid in VDB. With VDB's ctids the UPDATE ones match (specs/ctid.spec). BETWEEN on ctid does not find Source rows in the prototype.
+index-only-bitmapscan	other plan	Bitmap scans are not built for Source rows; the rows returned are the same.
+matview-write-skew	left out	The schema copy leaves a materialized view empty, and Postgres refuses to read an unpopulated one.
+merge-update	other plan	Only "Index Searches" in EXPLAIN ANALYZE: a search of the Source is not counted.
+multixact-no-forget	extra wait	A table without any unique key: an update waits for a KEY SHARE lock, because the stored row can no longer be matched to the locked Source row. The test cannot go on from there and stops at its time limit.
+predicate-gin	extra error	Source rows are read through B-tree indexes only, so SERIALIZABLE watches the whole table (causes.sh).
+predicate-gist	extra error	As predicate-gin.
+predicate-hash	extra error	As predicate-gin.
+read-only-anomaly-2	extra error	SERIALIZABLE watches the whole of an index that is still empty in VDB (causes.sh).
+read-only-anomaly-3	extra error	As read-only-anomaly-2.
+reindex-concurrently-toast	left out	The test renames a table's TOAST table; a schema copy does not carry that name.
+rowtypes-alter	other plan	No parallel plans on tables with Source rows; the rows returned are the same.
+serializable-parallel	extra error	As read-only-anomaly-2.
+stats	left out	The test stores object numbers in a Source row, and VDB's objects have others. It also uses PREPARE TRANSACTION.
+vacuum-no-cleanup-lock	other plan	VACUUM counts the rows stored in VDB, not those in the Source.

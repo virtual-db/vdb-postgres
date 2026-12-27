@@ -1,0 +1,34 @@
+transaction.begin
+records.source ["1", "1", "secret"] ["2", "1", null] ["3", "1", null] ["4", "1", null] ["5", "1", null]
+records.merged ["1", "1", "secret"] ["2", "1", null] ["3", "1", null] ["4", "1", null] ["5", "1", null]
+transaction.begin
+records.source ["1", "1", "secret"]
+records.merged ["1", "1", "secret"]
+write.update ["1", "2", "secret"] of row awAAAAEx
+transaction.commit
+transaction.begin
+records.source ["1", "1", "secret"] ["2", "1", null] ["3", "1", null] ["4", "1", null] ["5", "1", null]
+records.merged ["2", "1", null] ["3", "1", null] ["4", "1", null] ["5", "1", null]
+records.merged ["1", "2", "secret"]
+transaction.begin
+records.source ["1", "1", "secret"]
+records.merged ["1", "2", "secret"]
+write.update ["1", "3", "secret"] of row awAAAAEx
+transaction.commit
+transaction.begin
+write.insert ["9", "9", null]
+records.source ["2", "1", null]
+records.merged ["2", "1", null]
+write.delete  of row awAAAAEy
+transaction.rollback   to a savepoint
+transaction.commit
+transaction.begin
+records.source ["3", "1", null]
+records.merged ["3", "1", null]
+write.delete  of row awAAAAEz
+transaction.rollback
+transaction.begin
+transaction.rollback
+transaction.begin
+write.truncate
+transaction.commit

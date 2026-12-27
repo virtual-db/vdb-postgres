@@ -1,0 +1,13 @@
+CREATE TABLE k (id int PRIMARY KEY, u int UNIQUE, d int UNIQUE DEFERRABLE INITIALLY DEFERRED, p int, flag bool DEFAULT false, e text, n int UNIQUE NULLS NOT DISTINCT, note text);
+CREATE UNIQUE INDEX k_p ON k (p) WHERE flag;
+CREATE UNIQUE INDEX k_e ON k (lower(e));
+CREATE TABLE ty (a int, b text, c char(4) UNIQUE, num numeric UNIQUE, arr int[] UNIQUE, t text UNIQUE, UNIQUE (a, b));
+CREATE TABLE ty2 (id int PRIMARY KEY, v int);
+CREATE TABLE pt (id int PRIMARY KEY, v int) PARTITION BY HASH (id);
+CREATE TABLE pt0 PARTITION OF pt FOR VALUES WITH (MODULUS 3, REMAINDER 0); CREATE TABLE pt1 PARTITION OF pt FOR VALUES WITH (MODULUS 3, REMAINDER 1); CREATE TABLE pt2 PARTITION OF pt FOR VALUES WITH (MODULUS 3, REMAINDER 2);
+CREATE TABLE nm (n name PRIMARY KEY, v int);
+CREATE TABLE ch (id int PRIMARY KEY, p int, q text, n numeric, d date);
+CREATE INDEX ch_p ON ch (p, id DESC); CREATE INDEX ch_pq ON ch (p DESC NULLS LAST, q); CREATE INDEX ch_n ON ch (n); CREATE INDEX ch_d ON ch (d DESC);
+CREATE TABLE bare (); CREATE TABLE bt (id int PRIMARY KEY, v int); CREATE TABLE f (id int PRIMARY KEY, i int, b bigint, n numeric, t text, c char(5), v varchar(20), d date, ts timestamptz, tt timestamp, bo boolean, fl float8, u uuid, big text); CREATE INDEX f_i ON f (i);
+CREATE TABLE nk (a int, t text);
+CREATE TABLE rn (id int PRIMARY KEY, v int, w int, t text); CREATE INDEX rn_v ON rn (v); CREATE TABLE rk (a int, t text); CREATE TABLE rp (id int PRIMARY KEY, v int) PARTITION BY RANGE (id); CREATE TABLE rp1 PARTITION OF rp FOR VALUES FROM (0) TO (100);

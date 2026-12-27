@@ -1,0 +1,437 @@
+Parsed test spec with 2 sessions
+
+starting permutation: bb bl ab au bu bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step bc: COMMIT;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480210|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480210|1001
+(1 row)
+
+
+starting permutation: bb bl ab au bd bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bd: DELETE FROM t WHERE id = 300;
+step bc: COMMIT;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  399|478900|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  399|478900|1001
+(1 row)
+
+
+starting permutation: bb bl ab au bi bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bi: DELETE FROM t WHERE id = 300; INSERT INTO t VALUES (300, 7);
+step bc: COMMIT;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum|min
+-----+------+---
+  400|478907|  7
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum|min
+-----+------+---
+  400|478907|  7
+(1 row)
+
+
+starting permutation: bb bl ab au bm bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bm: UPDATE t SET v = v + 10 WHERE id > 290;
+step bc: COMMIT;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|481300|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|481300|1001
+(1 row)
+
+
+starting permutation: bb bl ab au bs bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bs: SELECT v FROM t WHERE id = 300 FOR UPDATE;
+  v
+---
+300
+(1 row)
+
+step bc: COMMIT;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480200|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480200|1001
+(1 row)
+
+
+starting permutation: bb bl ab au bu ba aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step ba: ROLLBACK;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480200|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480200|1001
+(1 row)
+
+
+starting permutation: bb bl ab ae bu bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step ae: UPDATE t SET v = v + 1000 WHERE v % 100 <> 10; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step bc: COMMIT;
+step ae: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum|min
+-----+------+---
+  400|475210| 10
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum|min
+-----+------+---
+  400|475210| 10
+(1 row)
+
+
+starting permutation: bb bl ab ad bu bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step ad: DELETE FROM t WHERE abs(v) > 0; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step bc: COMMIT;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+
+starting permutation: bb bl ab ad bd bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step ad: DELETE FROM t WHERE abs(v) > 0; <waiting ...>
+step bd: DELETE FROM t WHERE id = 300;
+step bc: COMMIT;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+
+starting permutation: bb bl ab ad bi bc aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step ad: DELETE FROM t WHERE abs(v) > 0; <waiting ...>
+step bi: DELETE FROM t WHERE id = 300; INSERT INTO t VALUES (300, 7);
+step bc: COMMIT;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    1|  7|  7
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    1|  7|  7
+(1 row)
+
+
+starting permutation: bb bl ab ad bu ba aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ab: BEGIN;
+step ad: DELETE FROM t WHERE abs(v) > 0; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step ba: ROLLBACK;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+
+starting permutation: bb bl ar au bu bc ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+  400
+(1 row)
+
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step bc: COMMIT;
+step au: <... completed>
+ERROR:  could not serialize access due to concurrent update
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|  sum|min
+-----+-----+---
+  400|80210|  1
+(1 row)
+
+
+starting permutation: bb bl ar au bu ba aq ac bq
+step bb: BEGIN;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+  400
+(1 row)
+
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step ba: ROLLBACK;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480200|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480200|1001
+(1 row)
+
+
+starting permutation: ab ah bu au aq ac bq
+step ab: BEGIN;
+step ah: UPDATE t SET v = v + 1000 WHERE id <= 250;
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step au: UPDATE t SET v = v + 1000;
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|730210|1251
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|730210|1251
+(1 row)
+
+
+starting permutation: ab ah bd au aq ac bq
+step ab: BEGIN;
+step ah: UPDATE t SET v = v + 1000 WHERE id <= 250;
+step bd: DELETE FROM t WHERE id = 300;
+step au: UPDATE t SET v = v + 1000;
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  399|728900|1251
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  399|728900|1251
+(1 row)
+
+
+starting permutation: ab ah bm ad aq ac bq
+step ab: BEGIN;
+step ah: UPDATE t SET v = v + 1000 WHERE id <= 250;
+step bm: UPDATE t SET v = v + 10 WHERE id > 290;
+step ad: DELETE FROM t WHERE abs(v) > 0;
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+
+starting permutation: ab ah bb bu au bc aq ac bq
+step ab: BEGIN;
+step ah: UPDATE t SET v = v + 1000 WHERE id <= 250;
+step bb: BEGIN;
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step au: UPDATE t SET v = v + 1000; <waiting ...>
+step bc: COMMIT;
+step au: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|730210|1251
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|730210|1251
+(1 row)
+
+
+starting permutation: ab ah bb bd ad ba aq ac bq
+step ab: BEGIN;
+step ah: UPDATE t SET v = v + 1000 WHERE id <= 250;
+step bb: BEGIN;
+step bd: DELETE FROM t WHERE id = 300;
+step ad: DELETE FROM t WHERE abs(v) > 0; <waiting ...>
+step ba: ROLLBACK;
+step ad: <... completed>
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|sum|min
+-----+---+---
+    0|   |   
+(1 row)
+
+
+starting permutation: ab ax bl bu au aq ac bq
+step ab: BEGIN;
+step ax: SAVEPOINT x; UPDATE t SET v = v + 5 WHERE id <= 250; ROLLBACK TO x;
+step bl: UPDATE t SET w = 'b' WHERE id = 150;
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step au: UPDATE t SET v = v + 1000;
+step aq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480210|1001
+(1 row)
+
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|   sum| min
+-----+------+----
+  400|480210|1001
+(1 row)
+
+
+starting permutation: ar ah bu au ac bq
+step ar: BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM t;
+count
+-----
+  400
+(1 row)
+
+step ah: UPDATE t SET v = v + 1000 WHERE id <= 250;
+step bu: UPDATE t SET v = v + 10 WHERE id = 300;
+step au: UPDATE t SET v = v + 1000;
+ERROR:  could not serialize access due to concurrent update
+step ac: COMMIT;
+step bq: SELECT count(*), sum(v), min(v) FROM t;
+count|  sum|min
+-----+-----+---
+  400|80210|  1
+(1 row)
+
