@@ -3,15 +3,11 @@
 #
 #   plugins-src  vdb-postgres-plugins at PLUGINS_REF. From a local checkout:
 #                  docker build --build-context plugins-src=../vdb-postgres-plugins .
-#   core-src, engine-src
-#                local checkouts of vdb-core and vdb-postgres-engine; go.mod
-#                replaces the modules with them until they are released:
-#                  docker build --build-context core-src=../vdb-core \
-#                    --build-context engine-src=../vdb-postgres-engine .
 #   postgres     PostgreSQL built from its source, with the extensions of PostgreSQL
 #                itself, pgvector and PostGIS
 #   plugin       vdb.so and vdb_login.so built into that tree
-#   go           the vdb-postgres program
+#   go           the vdb-postgres program, with vdb-core and the engine at the
+#                versions go.mod requires
 #   runtime      the image that is published (default)
 #
 # While the plug-in repository is private, fetching it needs a token that can
@@ -20,14 +16,11 @@
 # Debian trixie, as the official postgres images: the same C library orders
 # texts the same way, so VDB can use a Source's indexes on texts.
 ARG BASE=debian:trixie-slim
-ARG PLUGINS_REF=d03ebb56adc79521a17ba7837e1c9dc87cd70c56
+ARG PLUGINS_REF=v0.1.0-alpha.8
 
 FROM scratch AS plugins-src
 ARG PLUGINS_REF
 ADD --keep-git-dir=false https://github.com/virtual-db/vdb-postgres-plugins.git#${PLUGINS_REF} /
-
-FROM scratch AS core-src
-FROM scratch AS engine-src
 
 FROM ${BASE} AS toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -68,8 +61,6 @@ RUN PGBIN=/usr/local/pgsql/bin /src/vdb/build/plugin.sh
 
 FROM golang:1.27.4 AS go
 WORKDIR /build/vdb-postgres
-COPY --from=core-src . /build/vdb-core
-COPY --from=engine-src . /build/vdb-postgres-engine
 COPY go.mod go.sum ./
 RUN go mod download
 COPY main.go keeper.go ./

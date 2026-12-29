@@ -36,14 +36,14 @@ No release has been published yet; `make image` builds the image.
 
 ```sh
 make lint unit                 # Go only
-make image-local e2e           # the image from ../vdb-postgres-plugins and ../vdb-postgres-engine; needs Docker
+make image-local e2e           # the image with the plugin from ../vdb-postgres-plugins; needs Docker
 make build plugin PGBIN=...    # for the comparison tests
 make test PGBIN=... PGSRC=...  # about an hour; tests/run.sh says how to run a short one
 ```
 
 `build/postgres.sh` in `vdb-postgres-plugins` makes the PostgreSQL the tests use and prints `PGBIN` and `PGSRC`.
 
-Until vdb-core and the engine are released, `go.mod` takes them from `../vdb-core` and `../vdb-postgres-engine`. The `Dockerfile` pins a commit of the plugin; `make image-local` uses `../vdb-postgres-plugins` instead.
+`go.mod` pins `vdb-core` and the engine, and the `Dockerfile` pins a tag of the plugin; `make image-local` uses `../vdb-postgres-plugins` instead.
 
 If the three repositories are private, building from the pinned versions needs a token that can read them: `GIT_AUTH_TOKEN` for `make image`, and the repository secret `VDB_REPOS_TOKEN` for CI and releases.
 
