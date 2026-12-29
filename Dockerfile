@@ -54,6 +54,12 @@ RUN fetch https://codeload.github.com/postgis/postgis/tar.gz/refs/tags/3.6.3 \
     && cd /src/postgis && ./autogen.sh \
     && ./configure --with-pgconfig=/usr/local/pgsql/bin/pg_config --without-raster --without-protobuf \
     && make -s -j"$(nproc)" && make -s install
+# The license texts of what was built here, for the image to carry.
+RUN mkdir -p /out/licenses/postgresql /out/licenses/pgvector /out/licenses/postgis \
+    && cp /src/postgres/COPYRIGHT /out/licenses/postgresql/ \
+    && cp /src/pgvector/LICENSE /out/licenses/pgvector/ \
+    && cp /src/postgis/COPYING /src/postgis/LICENSE.TXT /out/licenses/postgis/ \
+    && cd /src/postgis && cp --parents deps/ryu/LICENSE* deps/uthash/LICENSE* deps/wagyu/LICENSE* /out/licenses/postgis/
 
 FROM postgres AS plugin
 COPY --from=plugins-src / /src/vdb/
@@ -67,6 +73,14 @@ COPY main.go keeper.go ./
 COPY internal/ internal/
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /vdb-postgres .
+# The licenses of Go and of every module built into the program.
+RUN mkdir -p /out/licenses/go && cp "$(go env GOROOT)/LICENSE" /out/licenses/go/LICENSE \
+    && go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' . | sort -u \
+       | while read -r path dir; do \
+           mkdir -p "/out/licenses/go/$path" \
+           && find "$dir" -maxdepth 1 -type f \( -iname 'LICENSE*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) \
+                -exec cp {} "/out/licenses/go/$path/" \; ; \
+         done
 
 FROM ${BASE} AS runtime
 # The libraries the server and its extensions link to. Their package names carry
@@ -79,7 +93,11 @@ RUN apt-get update \
     && useradd -m -u 10001 -s /usr/sbin/nologin vdb
 COPY --from=plugin /usr/local/pgsql /usr/local/pgsql
 COPY --from=go /vdb-postgres /usr/local/bin/vdb-postgres
-COPY LICENSE.md /usr/share/vdb/licenses/LICENSE.md
+# Every license that asks to travel with the program, and the offer of the source
+# of what is under the GPL and LGPL.
+COPY --from=postgres /out/licenses/ /usr/share/vdb/licenses/
+COPY --from=go /out/licenses/ /usr/share/vdb/licenses/
+COPY LICENSE.md docs/source-offer.md /usr/share/vdb/licenses/
 RUN mkdir -p /var/lib/vdb/data /var/lib/vdb/plugins /run/vdb /etc/vdb \
     && chown -R vdb /var/lib/vdb /run/vdb && chmod 700 /var/lib/vdb/data \
     && ! ldd /usr/local/pgsql/bin/postgres /usr/local/pgsql/lib/*.so | grep "not found"
