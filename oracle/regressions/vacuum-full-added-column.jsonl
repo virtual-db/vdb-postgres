@@ -1,0 +1,6 @@
+# VACUUM FULL lost an added column's default in the Source's rows
+seed 1
+{"sql":"ALTER TABLE orc_a ADD COLUMN extra1 integer DEFAULT 1","kind":"ddl","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"VACUUM FULL orc_a","kind":"ddl","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"CLUSTER orc_a USING orc_a_k","kind":"ddl","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"SELECT id, extra1 FROM orc_a ORDER BY id","kind":"read","ordered":true,"tables":["orc_a","orc_b","orc_g"]}

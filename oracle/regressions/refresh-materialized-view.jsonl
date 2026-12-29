@@ -1,0 +1,5 @@
+# REFRESH kept the Source's rows of the old contents beside the new ones
+seed 1
+{"sql":"DELETE FROM orc_a WHERE k < 5","kind":"write","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"REFRESH MATERIALIZED VIEW orc_mv","kind":"write","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"SELECT * FROM orc_mv ORDER BY k","kind":"read","ordered":true,"tables":["orc_a","orc_b","orc_g"]}

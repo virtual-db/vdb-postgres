@@ -1,6 +1,6 @@
 # Publishing a GitHub release for a tag vX.Y.Z builds the image once per
-# platform, runs tests/e2e.sh against exactly that image, and only if every
-# platform passes publishes it as ghcr.io/virtual-db/vdb-postgres:vX.Y.Z (and
+# platform, runs tests/e2e.sh and the oracle (oracle/) against exactly that
+# image, and only if every platform passes publishes it as ghcr.io/virtual-db/vdb-postgres:vX.Y.Z (and
 # vX.Y and latest for stable tags).
 name: Release
 
@@ -46,6 +46,21 @@ jobs:
         run: |
           docker pull "$IMAGE@${{ steps.build.outputs.digest }}"
           ./tests/e2e.sh "$IMAGE@${{ steps.build.outputs.digest }}"
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: oracle/go.mod
+          cache-dependency-path: oracle/go.sum
+      - name: Oracle against the pushed image
+        working-directory: oracle
+        env:
+          VDB_IMAGE: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: ./run.sh -seeds-file seeds.txt -steps 300
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: oracle-logs-${{ matrix.arch }}
+          path: oracle/out/
+          retention-days: 14
       - name: Record the tested digest
         run: mkdir -p digests && echo "${{ steps.build.outputs.digest }}" > digests/${{ matrix.arch }}
       - uses: actions/upload-artifact@v7

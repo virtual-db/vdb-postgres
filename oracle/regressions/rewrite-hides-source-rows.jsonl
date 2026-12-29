@@ -1,0 +1,5 @@
+# After a rewrite, a deleted row came back from the Source
+seed 1
+{"sql":"ALTER TABLE orc_g ALTER COLUMN q TYPE bigint","kind":"ddl","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"DELETE FROM orc_g WHERE tag = 'tag2'","kind":"write","ordered":true,"tables":["orc_a","orc_b","orc_g"]}
+{"sql":"SELECT tag, q FROM orc_g ORDER BY tag","kind":"read","ordered":true,"tables":["orc_a","orc_b","orc_g"]}

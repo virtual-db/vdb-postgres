@@ -1,0 +1,54 @@
+# The oracle's environment.
+#
+#   source-db  stock PostgreSQL 18, the Source, logging every statement for the safety check
+#   vdb        the image under test ($VDB_IMAGE)
+#   reference  stock PostgreSQL 18 holding a full copy of the data
+#
+# run.sh starts it, runs the oracle from the host, and tears it down.
+name: vdb-postgres-oracle
+
+services:
+  source-db:
+    image: ${REFERENCE_IMAGE:-postgres:18.7-trixie}
+    environment:
+      POSTGRES_PASSWORD: super
+    command:
+      - -c
+      - log_statement=all
+      - -c
+      - "log_line_prefix=user=%u "
+    volumes:
+      - ./source/01-oracle.sql:/docker-entrypoint-initdb.d/01-oracle.sql:ro
+    ports:
+      - "127.0.0.1:13402:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 60
+
+  vdb:
+    image: ${VDB_IMAGE:-vdb-postgres:dev}
+    environment:
+      VDB_SOURCE_HOST: source-db
+      VDB_SOURCE_USER: vdb_svc
+      VDB_SOURCE_PASSWORD: svcpassword
+      VDB_SOURCE_DATABASES: app
+      VDB_LOG_FORMAT: text
+    ports:
+      - "127.0.0.1:13401:5432"
+    depends_on:
+      source-db:
+        condition: service_healthy
+
+  reference:
+    image: ${REFERENCE_IMAGE:-postgres:18.7-trixie}
+    environment:
+      POSTGRES_PASSWORD: super
+    volumes:
+      - ./source/01-oracle.sql:/docker-entrypoint-initdb.d/01-oracle.sql:ro
+    ports:
+      - "127.0.0.1:13403:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 60

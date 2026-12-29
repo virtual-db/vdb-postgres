@@ -5,6 +5,7 @@
 | A change to the Source's schema after start is reported in the log and not applied. Restart VDB to copy it, which discards the Delta | The schema is copied once |
 | A Source row updated in VDB stays as VDB left it; later Source changes to it are not seen | The Delta holds the whole row |
 | A Source insert of a key VDB's own row holds is not seen until VDB's row is deleted or takes another key | VDB's row stands for that key |
+| An `ALTER TABLE` that rewrites a table, such as most column type changes, copies its rows into VDB; later Source changes to that table are not seen, and plugins get `vdb.table.truncated` | The copies carry the new definition |
 | New rows get sequence values above a gap | So that they do not collide with rows the Source adds later |
 | A role, grant or password changed on the Source arrives after at most `VDB_GRANT_POLL`; passwords take effect at once | Roles and grants are polled; the Source checks every login |
 | A Source superuser is not a superuser in VDB: no server files, programs or library loading. Extensions can only come from the Source | A superuser of VDB's server could leave the container's rules |
