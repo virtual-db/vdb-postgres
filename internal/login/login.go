@@ -158,7 +158,7 @@ func (l *Login) withPassword(client net.Conn, in *bufio.Reader, user, db string)
 	if kind != 'p' || !ok || len(password) == 0 {
 		return refusal{"28P01", "expected a password"}
 	}
-	tlsConfig, err := l.Source.TLS()
+	tlsConfig, optional, err := l.Source.TLS()
 	if err != nil {
 		return err
 	}
@@ -175,6 +175,9 @@ func (l *Login) withPassword(client net.Conn, in *bufio.Reader, user, db string)
 		return err
 	}
 	cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.Database, cfg.TLSConfig, cfg.Fallbacks = host, n, user, string(password), db, tlsConfig, nil
+	if optional {
+		cfg.Fallbacks = []*pgconn.FallbackConfig{{Host: host, Port: n}}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	c, err := pgconn.ConnectConfig(ctx, cfg)
@@ -190,35 +193,16 @@ func (l *Login) withPassword(client net.Conn, in *bufio.Reader, user, db string)
 
 // dial opens the connection a relayed login goes over.
 func (l *Login) dial(user, db string) (net.Conn, *bufio.Reader, error) {
-	c, err := net.DialTimeout("tcp", l.Source.Address(), 10*time.Second)
+	tlsConfig, optional, err := l.Source.TLS()
 	if err != nil {
 		return nil, nil, err
 	}
-	_ = c.SetDeadline(time.Now().Add(time.Minute))
-	tlsConfig, err := l.Source.TLS()
-	if err != nil {
-		c.Close()
-		return nil, nil, err
+	c, err := l.connect(tlsConfig, optional)
+	if err != nil && optional {
+		c, err = l.connect(nil, false) // as libpq's prefer: once more, without TLS
 	}
-	if tlsConfig != nil {
-		answer := make([]byte, 1)
-		_, err := c.Write(binary.BigEndian.AppendUint32([]byte{0, 0, 0, 8}, 80877103))
-		if err == nil {
-			_, err = io.ReadFull(c, answer)
-		}
-		if err == nil && answer[0] != 'S' {
-			err = errors.New("the Source does not offer TLS (VDB_SOURCE_TLS)")
-		}
-		if err != nil {
-			c.Close()
-			return nil, nil, err
-		}
-		t := tls.Client(c, tlsConfig)
-		if err := t.Handshake(); err != nil {
-			c.Close()
-			return nil, nil, err
-		}
-		c = t
+	if err != nil {
+		return nil, nil, err
 	}
 	hello := binary.BigEndian.AppendUint32(make([]byte, 4), 3<<16)
 	for _, p := range []string{"user", user, "database", db, "application_name", "vdb-login"} {
@@ -231,6 +215,38 @@ func (l *Login) dial(user, db string) (net.Conn, *bufio.Reader, error) {
 		return nil, nil, err
 	}
 	return c, bufio.NewReader(c), nil
+}
+
+// connect dials the Source and starts TLS when tlsConfig is set. With
+// optional, a Source that declines TLS keeps the plain connection.
+func (l *Login) connect(tlsConfig *tls.Config, optional bool) (net.Conn, error) {
+	c, err := net.DialTimeout("tcp", l.Source.Address(), 10*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	_ = c.SetDeadline(time.Now().Add(time.Minute))
+	if tlsConfig == nil {
+		return c, nil
+	}
+	answer := make([]byte, 1)
+	_, err = c.Write(binary.BigEndian.AppendUint32([]byte{0, 0, 0, 8}, 80877103))
+	if err == nil {
+		_, err = io.ReadFull(c, answer)
+	}
+	if err == nil && answer[0] != 'S' {
+		if optional && answer[0] == 'N' {
+			return c, nil
+		}
+		err = errors.New("the Source does not offer TLS (VDB_SOURCE_TLS)")
+	}
+	if err == nil {
+		t := tls.Client(c, tlsConfig)
+		if err = t.Handshake(); err == nil {
+			return t, nil
+		}
+	}
+	c.Close()
+	return nil, err
 }
 
 // withoutChannelBinding removes the methods that bind a login to one TLS

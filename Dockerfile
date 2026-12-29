@@ -79,10 +79,8 @@ RUN apt-get update \
     && useradd -m -u 10001 -s /usr/sbin/nologin vdb
 COPY --from=plugin /usr/local/pgsql /usr/local/pgsql
 COPY --from=go /vdb-postgres /usr/local/bin/vdb-postgres
-COPY ca/*.pem /tmp/ca/
 COPY LICENSE.md /usr/share/vdb/licenses/LICENSE.md
-RUN mkdir -p /usr/share/vdb/ca /var/lib/vdb/data /var/lib/vdb/plugins /run/vdb /etc/vdb \
-    && cat /etc/ssl/certs/ca-certificates.crt /tmp/ca/*.pem > /usr/share/vdb/ca/bundle.pem && rm -rf /tmp/ca \
+RUN mkdir -p /var/lib/vdb/data /var/lib/vdb/plugins /run/vdb /etc/vdb \
     && chown -R vdb /var/lib/vdb /run/vdb && chmod 700 /var/lib/vdb/data \
     && ! ldd /usr/local/pgsql/bin/postgres /usr/local/pgsql/lib/*.so | grep "not found"
 ARG PLUGINS_REF
