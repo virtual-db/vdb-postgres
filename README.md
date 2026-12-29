@@ -22,7 +22,7 @@ docker run -p 5432:5432 \
 
 Then connect to port 5432 with a Source user and password. The port opens when the environment is complete, so a port check is the readiness probe. Create the service account first (`docs/installation.md`). The Source and VDB are PostgreSQL 18.
 
-No release has been published yet; `make image` builds the image.
+`<version>` is a tag from the [releases](https://github.com/virtual-db/vdb-postgres/releases), such as `v0.1.0-alpha.8`. `make image` builds the image from source.
 
 ## Documentation
 
@@ -44,8 +44,6 @@ make test PGBIN=... PGSRC=...  # about an hour; tests/run.sh says how to run a s
 `build/postgres.sh` in `vdb-postgres-plugins` makes the PostgreSQL the tests use and prints `PGBIN` and `PGSRC`.
 
 `go.mod` pins `vdb-core` and the engine, and the `Dockerfile` pins a tag of the plugin; `make image-local` uses `../vdb-postgres-plugins` instead.
-
-If the three repositories are private, building from the pinned versions needs a token that can read them: `GIT_AUTH_TOKEN` for `make image`, and the repository secret `VDB_REPOS_TOKEN` for CI and releases.
 
 ## Releases
 
