@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/virtual-db/vdb-core v0.1.0-alpha.8
-	github.com/virtual-db/vdb-postgres-engine v0.1.0-alpha.8
+	github.com/virtual-db/vdb-postgres-engine v0.1.0-alpha.9
 )
 
 require (

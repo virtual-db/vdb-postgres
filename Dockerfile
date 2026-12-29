@@ -16,7 +16,7 @@
 # Debian trixie, as the official postgres images: the same C library orders
 # texts the same way, so VDB can use a Source's indexes on texts.
 ARG BASE=debian:trixie-slim
-ARG PLUGINS_REF=v0.1.0-alpha.8
+ARG PLUGINS_REF=v0.1.0-alpha.9
 
 FROM scratch AS plugins-src
 ARG PLUGINS_REF
