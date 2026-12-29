@@ -51,4 +51,4 @@ Versions are plain git tags `vX.Y.Z`; a tag starts nothing. Publishing a GitHub 
 
 ## License
 
-Elastic License 2.0 (`LICENSE.md`). The image also holds PostgreSQL and pgvector (PostgreSQL License) and PostGIS (GPL-2.0-or-later), which keep their own licenses.
+Elastic License 2.0 (`LICENSE.md`). The image also holds PostgreSQL and pgvector (PostgreSQL License) and PostGIS (GPL-2.0-or-later), which keep their own licenses. The license texts and the offer of source for the GPL and LGPL parts are in the image at `/usr/share/vdb/licenses/` (`docs/source-offer.md`).

@@ -79,6 +79,9 @@ source_sum() {
 start_vdb
 before=$(source_sum)
 
+licenses=$(docker exec "$VDB" sh -c 'cd /usr/share/vdb/licenses && for f in LICENSE.md source-offer.md postgresql/COPYRIGHT pgvector/LICENSE postgis/COPYING postgis/LICENSE.TXT go/LICENSE; do [ -s "$f" ] || echo "no $f"; done' 2>&1)
+is "the image carries its licenses and the source offer" "$licenses" ""
+
 is "a login with the Source's password reads the Source's rows" "$(q ann annpw 'SELECT count(*), sum(total) FROM orders')" "3 60"
 has "a wrong password gets the Source's refusal" "$(q ann nope 'SELECT 1')" 'password authentication failed for user "ann"'
 has "VDB's own superuser cannot be used" "$(q vdb_admin x 'SELECT 1')" "VDB's own"
