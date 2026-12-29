@@ -39,7 +39,7 @@ func generateConcurrent(s *Schema, seed int64, steps int) []Step {
 	var states []*conState
 	var out []Step
 	for k := 0; k < 3; k++ {
-		st := &conState{k: k, iso: isolations[(k+int(seed))%len(isolations)], exists: map[int]bool{}}
+		st := &conState{k: k, iso: isolations[(uint64(k)+uint64(seed))%uint64(len(isolations))], exists: map[int]bool{}}
 		for i := 1; i <= s.RowsA; i++ {
 			if (2*i)%3 == k {
 				st.exists[2*i] = true
