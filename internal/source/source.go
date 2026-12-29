@@ -8,7 +8,6 @@ import (
 	"crypto/x509"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,52 +19,59 @@ import (
 
 // Source is the Source, as VDB's service account sees it.
 type Source struct {
-	c      config.Source
-	rootCA string // the file of certificates to trust; "" unless verify-full
+	c config.Source
 }
 
-// New prepares the TLS trust. dir is where a combined CA file may be written.
-func New(c config.Source, dir string) (*Source, error) {
-	s := &Source{c: c}
-	if c.TLSMode != "verify-full" {
-		return s, nil
-	}
-	s.rootCA = c.CABundle
+// New settles the TLS mode as libpq does: a CA file makes prefer and require
+// check the certificate chain, as verify-ca does.
+func New(c config.Source) (*Source, error) {
 	if c.CAFile == "" {
-		return s, nil
+		if c.TLSMode == "verify-ca" || c.TLSMode == "verify-full" {
+			return nil, fmt.Errorf("VDB_SOURCE_TLS=%s needs VDB_SOURCE_CA_FILE", c.TLSMode)
+		}
+		return &Source{c: c}, nil
 	}
-	all, err := os.ReadFile(c.CABundle)
-	if err != nil {
-		return nil, fmt.Errorf("the CA bundle: %w", err)
+	if c.TLSMode == "prefer" || c.TLSMode == "require" {
+		c.TLSMode = "verify-ca"
 	}
-	own, err := os.ReadFile(c.CAFile)
-	if err != nil {
-		return nil, fmt.Errorf("VDB_SOURCE_CA_FILE: %w", err)
-	}
-	s.rootCA = filepath.Join(dir, "source-ca.pem")
-	return s, os.WriteFile(s.rootCA, append(append(all, '\n'), own...), 0o600)
+	return &Source{c: c}, nil
 }
 
 // Address is host:port.
 func (s *Source) Address() string { return s.c.Host + ":" + strconv.Itoa(s.c.Port) }
 
-// TLS is the client side of TLS to the Source; nil when TLS is off.
-func (s *Source) TLS() (*tls.Config, error) {
-	switch s.c.TLSMode {
-	case "disable":
-		return nil, nil
-	case "require":
-		return &tls.Config{InsecureSkipVerify: true, ServerName: s.c.Host}, nil
+// TLS is the client side of TLS to the Source; nil when TLS is off. With
+// optional, a Source without TLS, or a failed handshake, is retried without it.
+func (s *Source) TLS() (config *tls.Config, optional bool, err error) {
+	if s.c.TLSMode == "disable" {
+		return nil, false, nil
 	}
-	pem, err := os.ReadFile(s.rootCA)
+	config = &tls.Config{ServerName: s.c.Host, MinVersion: tls.VersionTLS12, InsecureSkipVerify: true}
+	if s.c.TLSMode == "prefer" || s.c.TLSMode == "require" {
+		return config, s.c.TLSMode == "prefer", nil
+	}
+	pem, err := os.ReadFile(s.c.CAFile)
 	if err != nil {
-		return nil, fmt.Errorf("the CA bundle: %w", err)
+		return nil, false, fmt.Errorf("VDB_SOURCE_CA_FILE: %w", err)
 	}
-	pool := x509.NewCertPool()
-	if !pool.AppendCertsFromPEM(pem) {
-		return nil, fmt.Errorf("%s holds no certificate", s.rootCA)
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(pem) {
+		return nil, false, fmt.Errorf("%s holds no certificate", s.c.CAFile)
 	}
-	return &tls.Config{RootCAs: pool, ServerName: s.c.Host, MinVersion: tls.VersionTLS12}, nil
+	if s.c.TLSMode == "verify-full" {
+		config.RootCAs, config.InsecureSkipVerify = roots, false
+		return config, false, nil
+	}
+	// verify-ca: the chain, not the host name.
+	config.VerifyConnection = func(cs tls.ConnectionState) error {
+		inter := x509.NewCertPool()
+		for _, c := range cs.PeerCertificates[1:] {
+			inter.AddCert(c)
+		}
+		_, err := cs.PeerCertificates[0].Verify(x509.VerifyOptions{Roots: roots, Intermediates: inter})
+		return err
+	}
+	return config, false, nil
 }
 
 func quote(v string) string {
@@ -76,8 +82,8 @@ func quote(v string) string {
 func (s *Source) params() string {
 	p := "host=" + quote(s.c.Host) + " port=" + strconv.Itoa(s.c.Port) + " user=" + quote(s.c.User) +
 		" sslmode=" + s.c.TLSMode + " connect_timeout=10"
-	if s.rootCA != "" {
-		p += " sslrootcert=" + quote(s.rootCA)
+	if s.c.CAFile != "" {
+		p += " sslrootcert=" + quote(s.c.CAFile)
 	}
 	return p
 }

@@ -61,7 +61,7 @@ func run(cfg config.Config) error {
 	if err := server.Init(ctx); err != nil {
 		return err
 	}
-	src, err := source.New(cfg.Source, cfg.RunDir)
+	src, err := source.New(cfg.Source)
 	if err != nil {
 		return err
 	}

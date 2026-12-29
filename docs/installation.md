@@ -24,7 +24,9 @@ A rule that lets VDB's address in **without** a password (`trust`) is refused by
 
 ## TLS
 
-**To the Source** VDB uses TLS and verifies the certificate and host name against the system's certificate authorities and the AWS RDS bundle. For a Source with a private authority, set `VDB_SOURCE_CA_FILE`.
+**To the Source** VDB does what `psql` does by default (`sslmode=prefer`). It uses TLS when the Source offers it and connects unencrypted when it does not, and the certificate is **not checked**. This does not protect against someone who can intercept the connection: they can pose as the Source, or remove TLS and read everything. If the Source asks for the password itself (`password` in `pg_hba.conf`), an unencrypted connection carries it in clear.
+
+To check the certificate, set `VDB_SOURCE_CA_FILE` to the CA that signed it. TLS is then required and the certificate chain is checked against that file, not the host name (`verify-ca`). `VDB_SOURCE_TLS=verify-full` checks the host name too.
 
 **From clients** VDB offers TLS when `VDB_CLIENT_TLS_CERT_FILE` and `VDB_CLIENT_TLS_KEY_FILE` are set, and not otherwise.
 

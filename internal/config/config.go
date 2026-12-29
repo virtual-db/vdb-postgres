@@ -43,9 +43,8 @@ type Source struct {
 	User      string
 	Password  string
 	Databases []string // empty: every database the account may connect to
-	TLSMode   string   // verify-full, require or disable
-	CAFile    string   // trusted besides the system's and the cloud providers'
-	CABundle  string
+	TLSMode   string   // libpq's sslmode: disable, prefer, require, verify-ca or verify-full
+	CAFile    string   // the CA to check the Source's certificate against; "" checks nothing
 }
 
 // FromEnv reads the settings. The error names the variable that is wrong.
@@ -60,9 +59,8 @@ func From(get func(string) string) (Config, error) {
 			Port:     r.number("VDB_SOURCE_PORT", 5432, 1, 65535),
 			User:     r.str("VDB_SOURCE_USER", ""),
 			Password: r.secret("VDB_SOURCE_PASSWORD"),
-			TLSMode:  r.oneOf("VDB_SOURCE_TLS", "verify-full", "require", "disable"),
+			TLSMode:  r.oneOf("VDB_SOURCE_TLS", "prefer", "disable", "require", "verify-ca", "verify-full"),
 			CAFile:   r.str("VDB_SOURCE_CA_FILE", ""),
-			CABundle: r.str("VDB_CA_BUNDLE", "/usr/share/vdb/ca/bundle.pem"),
 		},
 		Listen:         ":" + strconv.Itoa(r.number("VDB_LISTEN_PORT", 5432, 1, 65535)),
 		CertFile:       r.str("VDB_CLIENT_TLS_CERT_FILE", ""),
