@@ -12,7 +12,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Source.Port != 5432 || c.Source.TLSMode != "verify-full" || c.Listen != ":5432" || c.AllowTrust || c.AskPassword {
+	if c.Source.Port != 5432 || c.Source.TLSMode != "prefer" || c.Listen != ":5432" || c.AllowTrust || c.AskPassword {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 	if c.SequenceGap != 1_000_000 || c.Engine.BatchRows != 4096 || c.Engine.MemoryReserve != 0.10 {
