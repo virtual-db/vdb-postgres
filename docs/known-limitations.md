@@ -15,5 +15,5 @@
 | Only B-tree indexes read Source rows; other index types read the whole table | |
 | `PREPARE TRANSACTION`, replication connections, and moving a cursor backwards through an index are refused | Not supported |
 | `session_user` and Source rules about the client's address see VDB's address | VDB passes the login on |
-| One event can come before a row's last index entry when an index function catches errors itself | Not fixed yet |
+| One event can come before a row's last index entry when an index function catches errors itself | A known bug |
 | `CREATE STATISTICS` objects have no statistics until `ANALYZE` | `pg_dump` does not carry them |
