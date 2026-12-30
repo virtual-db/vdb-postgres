@@ -2,7 +2,7 @@
 PLUGINS ?= ../vdb-postgres-plugins
 IMAGE   ?= vdb-postgres:dev
 
-.PHONY: build plugin lint unit test e2e speed image image-local
+.PHONY: build plugin lint unit test e2e oracle speed image image-local
 build:
 	CGO_ENABLED=0 go build -trimpath -o bin/vdb-postgres .
 	go build -o bin/harness ./tests/harness
@@ -13,12 +13,16 @@ plugin:          # needs PGBIN
 lint:
 	test -z "$$(gofmt -l .)"
 	go vet ./...
+	cd oracle && go vet ./...
 unit:
 	go test ./...
+	cd oracle && go test ./...
 test:            # needs PGBIN and PGSRC; about an hour
 	./tests/run.sh
 e2e:             # needs Docker and an image (make image)
 	./tests/e2e.sh $(IMAGE)
+oracle:          # needs Docker and an image (make image)
+	VDB_IMAGE=$(IMAGE) ./oracle/run.sh -seeds-file seeds.txt -steps 300
 speed:           # needs PGBIN, a PostgreSQL built without assertions; about 20 minutes
 	./tests/speed.sh
 image:           # fetches the plugin at the ref in the Dockerfile

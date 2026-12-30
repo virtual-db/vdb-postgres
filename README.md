@@ -10,6 +10,7 @@ This repository assembles VDB for Postgres and publishes its image.
 | [`vdb-postgres-engine`](https://github.com/virtual-db/vdb-postgres-engine) | Reads the Source, stores the Delta through VDB's PostgreSQL, serves the client connection |
 | [`vdb-postgres-plugins`](https://github.com/virtual-db/vdb-postgres-plugins) | `vdb.so`, which an unmodified PostgreSQL 18 loads |
 | `Dockerfile` | PostgreSQL 18 with its own extensions, pgvector, PostGIS, `vdb.so` and `vdb-postgres` |
+| `oracle/` | Random statements on VDB and on a plain PostgreSQL holding a full copy of the data, compared one by one |
 | `tests/` | Comparisons with plain PostgreSQL, and `e2e.sh` against the image |
 
 ## Run
@@ -47,7 +48,7 @@ make test PGBIN=... PGSRC=...  # about an hour; tests/run.sh says how to run a s
 
 ## Releases
 
-Versions are plain git tags `vX.Y.Z`; a tag starts nothing. Publishing a GitHub release for a tag runs `.github/workflows/release.yml`, which builds the image for `linux/amd64` and `linux/arm64`, runs `tests/e2e.sh` against each, and only then publishes `ghcr.io/virtual-db/vdb-postgres:vX.Y.Z`.
+Versions are plain git tags `vX.Y.Z`; a tag starts nothing. Publishing a GitHub release for a tag runs `.github/workflows/release.yml`, which builds the image for `linux/amd64` and `linux/arm64`, runs `tests/e2e.sh` and the oracle (`oracle/`) against each, and only then publishes `ghcr.io/virtual-db/vdb-postgres:vX.Y.Z`.
 
 ## License
 

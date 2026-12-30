@@ -1,0 +1,5 @@
+# A rewrite for a volatile default, then an update of the key of Source rows
+seed 5
+{"sql":"ALTER TABLE orc_d ADD COLUMN r integer DEFAULT (random() * 0)::integer + 7","kind":"ddl","tables":["orc_d"]}
+{"sql":"UPDATE orc_d SET h = h + 1 WHERE g = 'zz' AND h < 6000018","kind":"write","tables":["orc_d"]}
+{"sql":"SELECT * FROM orc_d ORDER BY g, h","kind":"read","ordered":true}

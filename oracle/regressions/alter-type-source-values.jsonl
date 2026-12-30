@@ -1,0 +1,5 @@
+# A rewrite read the Source's rows with the new column types
+seed 1
+{"sql":"UPDATE orc_n SET w = w WHERE u = 1","kind":"write","ordered":true,"tables":["orc_n"]}
+{"sql":"ALTER TABLE orc_n ALTER COLUMN m TYPE text","kind":"ddl","ordered":true,"tables":["orc_n"]}
+{"sql":"SELECT u, m, w FROM orc_n ORDER BY u, m, w","kind":"read","ordered":true,"tables":["orc_n"]}
